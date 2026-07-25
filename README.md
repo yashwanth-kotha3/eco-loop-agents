@@ -12,7 +12,7 @@ run — a true in-process closed loop, not a batch run/stop/edit/rerun cycle.
 ## Quickstart (Docker Compose)
 
 ```bash
-git clone <this-repo>
+git clone https://github.com/yashwanth-kotha3/eco-loop-agents.git
 cd eco-loop-agents
 docker compose up -d --build
 ```
