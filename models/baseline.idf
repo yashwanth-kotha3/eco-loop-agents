@@ -1,0 +1,375 @@
+!- Eco-Loop baseline building model.
+!- Single-zone 10m x 8m x 3m shoebox, IdealLoadsAirSystem HVAC, Fanger PMV comfort
+!- reporting, one south-facing window. Heating/cooling setpoints are
+!- Schedule:Constant objects so the closed-loop controller can actuate them
+!- directly via the EnergyPlus Python API (see src/eco_loop/energyplus/points.py).
+
+Version,
+    24.2;
+
+SimulationControl,
+    No,                      !- Do Zone Sizing Calculation
+    No,                      !- Do System Sizing Calculation
+    No,                      !- Do Plant Sizing Calculation
+    No,                      !- Run Simulation for Sizing Periods
+    Yes;                     !- Run Simulation for Weather File Run Periods
+
+Building,
+    EcoLoop Baseline Building,
+    0,
+    Suburbs,
+    0.04,
+    0.4,
+    FullExterior,
+    25,
+    6;
+
+Timestep,
+    6;
+
+GlobalGeometryRules,
+    UpperLeftCorner,
+    CounterClockWise,
+    World;
+
+Site:Location,
+    Chicago Ohare Intl Ap IL USA TMY3 WMO#=725300,
+    41.98,
+    -87.92,
+    -6.00,
+    201.00;
+
+RunPeriod,
+    Annual,
+    1,
+    1,
+    ,
+    12,
+    31,
+    ,
+    Tuesday,
+    No,
+    No,
+    Yes,
+    Yes;
+
+! --- Schedules --------------------------------------------------------------
+
+ScheduleTypeLimits,
+    Temperature,
+    -60,
+    200,
+    Continuous;
+
+ScheduleTypeLimits,
+    Fraction,
+    0.0,
+    1.0,
+    Continuous;
+
+ScheduleTypeLimits,
+    Any Number,
+    ,
+    ,
+    Continuous;
+
+Schedule:Constant,
+    Heating Setpoint Schedule,
+    Temperature,
+    20.0;
+
+Schedule:Constant,
+    Cooling Setpoint Schedule,
+    Temperature,
+    24.0;
+
+Schedule:Constant,
+    Always On,
+    Fraction,
+    1.0;
+
+Schedule:Constant,
+    Occupancy Schedule,
+    Fraction,
+    1.0;
+
+Schedule:Constant,
+    Activity Level Schedule,
+    Any Number,
+    120.0;
+
+Schedule:Constant,
+    Lighting Schedule,
+    Fraction,
+    0.8;
+
+Schedule:Constant,
+    Equipment Schedule,
+    Fraction,
+    0.5;
+
+Schedule:Constant,
+    Clothing Insulation Schedule,
+    Any Number,
+    1.0;
+
+Schedule:Constant,
+    Air Velocity Schedule,
+    Any Number,
+    0.137;
+
+Schedule:Constant,
+    Work Efficiency Schedule,
+    Fraction,
+    0.0;
+
+! --- Envelope ----------------------------------------------------------------
+
+Material,
+    Generic Envelope Material,
+    MediumRough,
+    0.15,
+    0.06,
+    100.0,
+    900.0,
+    0.9,
+    0.7,
+    0.7;
+
+Construction,
+    Generic Envelope,
+    Generic Envelope Material;
+
+WindowMaterial:SimpleGlazingSystem,
+    Generic Window Glazing,
+    2.5,
+    0.6,
+    0.6;
+
+Construction,
+    Generic Window,
+    Generic Window Glazing;
+
+! --- Zone ----------------------------------------------------------------
+
+Zone,
+    ZONE1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    autocalculate,
+    autocalculate;
+
+Wall:Exterior,
+    South Wall,
+    Generic Envelope,
+    ZONE1,
+    ,
+    180,
+    90,
+    0,
+    0,
+    0,
+    10,
+    3;
+
+Wall:Exterior,
+    East Wall,
+    Generic Envelope,
+    ZONE1,
+    ,
+    90,
+    90,
+    10,
+    0,
+    0,
+    8,
+    3;
+
+Wall:Exterior,
+    North Wall,
+    Generic Envelope,
+    ZONE1,
+    ,
+    0,
+    90,
+    10,
+    8,
+    0,
+    10,
+    3;
+
+Wall:Exterior,
+    West Wall,
+    Generic Envelope,
+    ZONE1,
+    ,
+    270,
+    90,
+    0,
+    8,
+    0,
+    8,
+    3;
+
+Roof,
+    Roof,
+    Generic Envelope,
+    ZONE1,
+    ,
+    0,
+    0,
+    0,
+    0,
+    3,
+    10,
+    8;
+
+Floor:GroundContact,
+    Floor,
+    Generic Envelope,
+    ZONE1,
+    ,
+    0,
+    180,
+    0,
+    0,
+    0,
+    10,
+    8;
+
+Window,
+    South Window,
+    Generic Window,
+    South Wall,
+    ,
+    1,
+    3,
+    1,
+    4,
+    1.5;
+
+Site:GroundTemperature:BuildingSurface,
+    18,18,18,18,18,18,18,18,18,18,18,18;
+
+! --- Internal gains & comfort --------------------------------------------
+
+People,
+    ZONE1 People,
+    ZONE1,
+    Occupancy Schedule,
+    People,
+    4,
+    ,
+    ,
+    0.3,
+    ,
+    Activity Level Schedule,
+    ,
+    ,
+    ,
+    ,
+    Work Efficiency Schedule,
+    ClothingInsulationSchedule,
+    ,
+    Clothing Insulation Schedule,
+    Air Velocity Schedule,
+    Fanger;
+
+Lights,
+    ZONE1 Lights,
+    ZONE1,
+    Lighting Schedule,
+    Watts/Area,
+    ,
+    8.0,
+    ;
+
+ElectricEquipment,
+    ZONE1 Equipment,
+    ZONE1,
+    Equipment Schedule,
+    Watts/Area,
+    ,
+    6.0;
+
+! --- HVAC: Ideal loads air system driven by the actuated setpoint schedules --
+
+ZoneControl:Thermostat,
+    ZONE1 Thermostat,
+    ZONE1,
+    Thermostat Control Type Schedule,
+    ThermostatSetpoint:DualSetpoint,
+    ZONE1 DualSetpoint;
+
+Schedule:Constant,
+    Thermostat Control Type Schedule,
+    Any Number,
+    4;
+
+ThermostatSetpoint:DualSetpoint,
+    ZONE1 DualSetpoint,
+    Heating Setpoint Schedule,
+    Cooling Setpoint Schedule;
+
+ZoneHVAC:IdealLoadsAirSystem,
+    ZONE1 Ideal Loads,
+    Always On,
+    ZONE1 Ideal Loads Supply Inlet,
+    ,
+    ,
+    50,
+    13,
+    0.015,
+    0.009;
+
+ZoneHVAC:EquipmentConnections,
+    ZONE1,
+    ZONE1 Equipment List,
+    ZONE1 Ideal Loads Supply Inlet,
+    ,
+    ZONE1 Air Node,
+    ZONE1 Return Air Node;
+
+ZoneHVAC:EquipmentList,
+    ZONE1 Equipment List,
+    SequentialLoad,
+    ZoneHVAC:IdealLoadsAirSystem,
+    ZONE1 Ideal Loads,
+    1,
+    1,
+    ,
+    ;
+
+! --- Output ----------------------------------------------------------------
+
+OutputControl:Table:Style,
+    HTML;
+
+Output:Table:SummaryReports,
+    AllSummary;
+
+Output:Variable,
+    ZONE1,
+    Zone Mean Air Temperature,
+    Timestep;
+
+Output:Variable,
+    ZONE1 People,
+    Zone Thermal Comfort Fanger Model PMV,
+    Timestep;
+
+Output:Meter,
+    Electricity:Building,
+    Timestep;
+
+Output:Meter,
+    DistrictHeatingWater:Facility,
+    Timestep;
+
+Output:Meter,
+    DistrictCooling:Facility,
+    Timestep;

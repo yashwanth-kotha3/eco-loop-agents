@@ -1,0 +1,46 @@
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# Environment / secrets - anything except the checked-in example
+.env
+.env.*
+!.env.example
+
+# EnergyPlus run artifacts + our own run outputs (telemetry.db, per-run IDF/output copies)
+*.audit
+*.bnd
+*.eio
+*.end
+*.err
+*.eso
+*.mdd
+*.mtd
+*.mtr
+*.rdd
+*.shd
+*.svg
+eplusout*
+sqlite/
+runs/
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/

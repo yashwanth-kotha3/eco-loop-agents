@@ -1,0 +1,19 @@
+# Dashboard: pure consumer of the API's REST endpoints - no EnergyPlus dependency.
+FROM python:3.11-slim
+
+# See Dockerfile.mcp for why dependencies are installed explicitly, before
+# the source is copied in, rather than via `pip install .`.
+RUN pip install --no-cache-dir \
+    pydantic pydantic-settings python-dotenv fastapi "uvicorn[standard]" \
+    mcp httpx ollama streamlit plotly pandas
+
+WORKDIR /workspace
+COPY pyproject.toml README.md ./
+COPY src ./src
+
+ENV PYTHONPATH=/workspace/src
+
+EXPOSE 8501
+CMD ["python3", "-m", "streamlit", "run", "src/eco_loop/dashboard/app.py", \
+     "--server.port", "8501", "--server.address", "0.0.0.0", \
+     "--server.headless", "true", "--browser.gatherUsageStats", "false"]

@@ -1,0 +1,64 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    ports:
+      - "8000:8000"
+    environment:
+      ECO_LOOP_LLM__BASE_URL: ${ECO_LOOP_LLM__BASE_URL:-http://ollama:11434}
+      ECO_LOOP_LLM__MODEL: ${ECO_LOOP_LLM__MODEL:-llama3.2:latest}
+      ECO_LOOP_LLM__REASONING_INTERVAL_MINUTES: ${ECO_LOOP_LLM__REASONING_INTERVAL_MINUTES:-60}
+      ECO_LOOP_MCP__CLIENT_URL: http://mcp-server:8765/mcp
+      # WAL-mode SQLite needs proper mmap/file-locking support that Docker
+      # Desktop's 9p bridge for Windows host bind mounts doesn't reliably
+      # provide (confirmed: intermittent "disk I/O error" once WAL checkpoints
+      # kick in) - so the DB lives on a real Docker volume, not the host bind
+      # mount. EnergyPlus's own plain sequential output files are unaffected
+      # and stay host-visible via the bind mount for easy inspection.
+      ECO_LOOP_TELEMETRY__DB_PATH: /data/telemetry.db
+    volumes:
+      - ./runs:/workspace/runs
+      - ./logs:/workspace/logs
+      - telemetry_data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - ollama
+    restart: unless-stopped
+
+  mcp-server:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.mcp
+    ports:
+      - "8765:8765"
+    environment:
+      ECO_LOOP_MCP__API_BASE_URL: http://api:8000
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.dashboard
+    ports:
+      - "8501:8501"
+    environment:
+      ECO_LOOP_DASHBOARD__API_BASE_URL: http://api:8000
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  ollama_data:
+  telemetry_data:

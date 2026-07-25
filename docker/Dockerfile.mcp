@@ -1,0 +1,23 @@
+# MCP server: a thin HTTP adapter over the API service - no EnergyPlus
+# dependency, so it gets a small slim-python image instead of the heavy
+# EnergyPlus base.
+FROM python:3.11-slim
+
+# Explicit flat dependency list, installed before the source is copied in,
+# for two reasons: (1) source-code changes don't invalidate this layer's
+# build cache - only a pyproject.toml change does; (2) `pip install .` on
+# some pip/setuptools combos silently drops the dependency list on broken
+# PEP 621 metadata (see Dockerfile.api for where this was actually hit).
+RUN pip install --no-cache-dir \
+    pydantic pydantic-settings python-dotenv fastapi "uvicorn[standard]" \
+    mcp httpx ollama
+
+WORKDIR /workspace
+COPY pyproject.toml README.md ./
+COPY src ./src
+
+ENV PYTHONPATH=/workspace/src \
+    ECO_LOOP_MCP__HOST=0.0.0.0
+
+EXPOSE 8765
+CMD ["python3", "-m", "eco_loop.mcp_server"]
